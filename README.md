@@ -81,6 +81,7 @@ flowchart LR
 | `src/web/telefon.html`, `phone.js`, `sell.js` | Oyuncu telefonu | Tarayıcı içi test cüzdanı, **Oyna / Sat / Aldıklarım** sekmeleri, `₺` + `MON` bakiye gösterimi, imzalı ilan & mesaj |
 | `src/web/common.js`, `motion.js`, `style.css`, `lale.svg` | Ortak UI katmanı | `api`, `listen`, `resolveAsset`, `setImageSrc`, `shortAddress`, GSAP yardımcıları, tema ve ikon |
 | `scripts/build.mjs` | Derleme aracı | `solc` -> `build/KacPara.json`, `esbuild` + font/HTML/SVG kopyalama -> `dist/` (runtime bytecode boyut kontrolü dahil) |
+| `vercel.json` | Vercel dağıtım ayarı | `buildCommand: "npm run build"`, `outputDirectory: "dist"`, `/ekran`, `/yonet`, `/telefon`, `/demo` yönlendirmeleri |
 | `scripts/cuzdan.mjs` | Cüzdan üretici | Testnet `HOST_PRIVATE_KEY` üretir ve `.env` dosyasına `0600` izinle yazar |
 | `scripts/kontrol.mjs` | Monad ön kontrolü | Zincir ID (`10143`), bytecode sınırı, deploy gazı, tur başı `gasLimit` maliyeti, RPC/log testi, cüzdan kapasitesi |
 | `scripts/yuk.mjs` | Yük testi | 4–150 sanal oyuncu ile tam tur testi (`--uzak`: 100 ms gecikme + 20 RPS hız sınırı taklidi) |

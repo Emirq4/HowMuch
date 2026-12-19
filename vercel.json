@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/ekran", "destination": "/ekran.html" },
+    { "source": "/yonet", "destination": "/ekran.html" },
+    { "source": "/telefon", "destination": "/telefon.html" },
+    { "source": "/demo", "destination": "/index.html" }
+  ]
+}
