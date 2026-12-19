@@ -3,6 +3,7 @@
 import { custom, defineChain, parseEther } from 'viem'
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts'
 import artifact from '../../build/KacPara.json'
+import { MONAD_TESTNET } from '../config/monad.mjs'
 import { createSalon } from '../salon/engine.mjs'
 import { createChain } from './chain.mjs'
 
@@ -13,7 +14,7 @@ async function open() {
   const hostKey = generatePrivateKey()
   const net = await createChain({ chainId: chain.id, blockMs: 400, rich: { [privateKeyToAccount(hostKey).address]: parseEther('100000') } })
   const salon = await createSalon({
-    artifact, chain, transport: custom(net, { retryCount: 0 }), hostKey, local: true, demo: true, pin: PIN, room: ROOM, joinUrl: `/telefon?k=${ROOM}`,
+    artifact, chain, transport: custom(net, { retryCount: 0 }), hostKey, local: true, demo: true, pin: PIN, room: ROOM, joinUrl: `/telefon.html?k=${ROOM}`, faucet: MONAD_TESTNET.faucet,
   })
   salon.run()
   const call = async (method, url, body, headers = {}) => salon.respond({ method, url, headers, read: async () => body ?? {} })

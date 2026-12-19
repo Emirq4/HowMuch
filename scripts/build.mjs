@@ -16,7 +16,7 @@ const input = {
     optimizer: { enabled: true, runs: 1000 },
     viaIR: true,
     evmVersion: 'cancun',
-    outputSelection: { '*': { '*': ['abi', 'evm.bytecode.object'] } },
+    outputSelection: { '*': { '*': ['abi', 'evm.bytecode.object', 'evm.deployedBytecode.object'] } },
   },
 }
 const result = JSON.parse(solc.compile(JSON.stringify(input)))
@@ -24,6 +24,9 @@ const errors = (result.errors ?? []).filter((e) => e.severity === 'error')
 for (const e of result.errors ?? []) console.log(e.formattedMessage)
 if (errors.length) process.exit(1)
 const c = result.contracts['KacPara.sol'].KacPara
+const creationBytes = c.evm.bytecode.object.length / 2
+const runtimeBytes = c.evm.deployedBytecode.object.length / 2
+if (runtimeBytes > 24_576) console.warn(`Uyarı: deployed bytecode ${runtimeBytes} bayt (24.576 EVM sınırını aşıyor)`)
 fs.writeFileSync(
   path.join(out, 'KacPara.json'),
   JSON.stringify({ abi: c.abi, bytecode: `0x${c.evm.bytecode.object}` }, null, 1),
@@ -36,6 +39,7 @@ const assets = path.join(dist, 'assets')
 fs.rmSync(dist, { recursive: true, force: true })
 fs.mkdirSync(path.join(assets, 'fonts'), { recursive: true })
 fs.copyFileSync(path.join(root, 'src/demo/index.html'), path.join(dist, 'index.html'))
+fs.copyFileSync(path.join(web, 'lale.svg'), path.join(assets, 'lale.svg'))
 for (const page of ['ekran.html', 'telefon.html']) fs.copyFileSync(path.join(web, page), path.join(dist, page))
 
 // Yazı tipleri internetsiz salonda da çalışsın diye projeden sunulur.
@@ -60,4 +64,4 @@ await build({
   outdir: assets,
   logLevel: 'warning',
 })
-console.log('Derleme tamam.')
+console.log(`Derleme tamam. Kontrat: ${runtimeBytes} bayt runtime / ${creationBytes} bayt creation.`)

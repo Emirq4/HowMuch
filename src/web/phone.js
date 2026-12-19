@@ -1,6 +1,7 @@
 import { encodeAbiParameters, encodeFunctionData, keccak256, parseAbi, toHex } from 'viem'
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts'
-import { $, api, beep, cleanText, el, lira, listen, mon, petals, post, secondsLeft, trust, tulip, UNIT, unlockSound } from './common.js'
+import { $, api, beep, cleanText, el, lira, listen, mon, petals, post, secondsLeft, setImageSrc, shortAddress, trust, tulip, UNIT, unlockSound } from './common.js'
+import { pressable } from './motion.js'
 import { accountStrip, buyList, draftOf, emptyDraft, sellForm, sellList } from './sell.js'
 
 const abi = parseAbi([
@@ -246,7 +247,7 @@ function queueView() {
     const row = el('article', 'card-head')
     if (q.photo) {
       const img = el('img')
-      img.src = `/api/photo?v=${q.photo}`
+      setImageSrc(img, `/api/photo?v=${q.photo}`)
       img.alt = ''
       row.append(img)
     }
@@ -457,7 +458,7 @@ function guessView(r) {
   const top = [head, el('h1', '', r.item), note([`Satıcı: ${r.sellerName}`, trust(r.sellerSales), r.about].filter(Boolean).join(' · '))]
   if (r.image) {
     const img = el('img', 'photo')
-    img.src = `/api/photo?v=${r.image}`
+    setImageSrc(img, `/api/photo?v=${r.image}`)
     img.alt = ''
     top.push(img)
   }
@@ -467,9 +468,18 @@ function guessView(r) {
 // ------------------------------------------------------------- başlangıç
 
 try {
+  pressable()
   config = await api('/api/config')
   pass = await account.signMessage({ message: `Kaç Para? hesabım: ${config.contract}` })
-  $('chain').textContent = `${config.chainName} · yalnızca test parası`
+  const footer = $('chain')
+  footer.replaceChildren(el('span', '', `${config.chainName} (${config.chainId}) · Cüzdan ${shortAddress(me)}`))
+  if (config.explorer) {
+    const link = el('a', 'meta-link', ` · Kontrat ${shortAddress(config.contract)}`)
+    link.href = `${config.explorer}/address/${config.contract}`
+    link.target = '_blank'
+    link.rel = 'noopener'
+    footer.append(link)
+  }
   addEventListener('pointerdown', unlockSound)
   for (const b of $('tabs').children) b.onclick = () => openTab(b.dataset.tab)
   listen((s) => {

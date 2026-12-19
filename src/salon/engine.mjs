@@ -7,15 +7,16 @@ import {
   parseEther, parseEventLogs, parseSignature, parseTransaction, recoverMessageAddress, recoverTransactionAddress, toHex,
 } from 'viem'
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts'
+import { GAME_ECONOMICS, MONAD_TESTNET } from '../config/monad.mjs'
 import { cleanText, createMarket, DELIVERY, UserError } from './market.mjs'
 import { randomHex, randomInt, sameText } from './random.mjs'
 
-const UNIT = 10n ** 13n // 1 oyun lirası = 0,00001 MON
-const MAX_PRICE = 10_000
-const FUND = parseEther('0.25')
-const GAS_RESERVE = parseEther('0.12')
-const MAX_PLAYERS = 150
-const GAS = { commit: 200_000n, buy: 280_000n, reveal: 400_000n, confirmDelivery: 320_000n, dispute: 120_000n, cancelSale: 220_000n }
+const UNIT = GAME_ECONOMICS.unitWei // 1 oyun lirası = 0,00001 MON
+const MAX_PRICE = GAME_ECONOMICS.maxPriceLira
+const FUND = GAME_ECONOMICS.fundEachWei
+const GAS_RESERVE = GAME_ECONOMICS.gasReserveWei
+const MAX_PLAYERS = GAME_ECONOMICS.maxPlayers
+const GAS = GAME_ECONOMICS.gasLimits
 const DELIVERY_CALLS = ['confirmDelivery', 'dispute', 'cancelSale']
 
 /**
@@ -29,8 +30,9 @@ const DELIVERY_CALLS = ['confirmDelivery', 'dispute', 'cancelSale']
  * @param {string} [o.deployed]   önceden kurulmuş kontratın adresi
  * @param {Function} [o.onReady]  kontrat hazır olunca bir kez çağrılır
  * @param {object} [o.store]      ilanların kaydı: { load(), save(data) }
+ * @param {string} [o.faucet]     test parası musluğu adresi
  */
-export async function createSalon({ artifact: { abi, bytecode }, chain, transport, hostKey, local, demo = false, deployed, onReady, store, pin, room, joinUrl, explorer = null }) {
+export async function createSalon({ artifact: { abi, bytecode }, chain, transport, hostKey, local, demo = false, deployed, onReady, store, pin, room, joinUrl, explorer = null, faucet = null }) {
   let dirty = true
   const chainId = chain.id
   const host = privateKeyToAccount(hostKey)
@@ -60,7 +62,7 @@ export async function createSalon({ artifact: { abi, bytecode }, chain, transpor
   function hostTx(functionName, args = [], value = 0n) {
     const job = queue.then(async () => {
       // Monad, 10 MON altındaki cüzdanın birkaç blok içinde art arda para göndermesini reddedebilir.
-      while (!local && value > 0n && (await pub.getBlockNumber({ cacheTime: 0 })) < lastHostBlock + 5n) {
+      while (!local && value > 0n && (await pub.getBlockNumber({ cacheTime: 0 })) < lastHostBlock + MONAD_TESTNET.reserveBalanceDelayBlocks) {
         await new Promise((r) => setTimeout(r, 200))
       }
       const estimate = await pub.estimateContractGas({ account: host, address: contract, abi, functionName, args, value })
@@ -192,16 +194,29 @@ export async function createSalon({ artifact: { abi, bytecode }, chain, transpor
     return commits.size < r.commitCount || reveals.size < r.revealCount || (sold && !saleTx)
       || (sold && r.closed && prizes.size < Math.min(3, r.revealCount))
   }
+  let logChunk = MONAD_TESTNET.logChunkBlocks
   async function loadLogs(from, to) {
-    for (let start = from; start <= to; start += 100n) {
-      const end = start + 99n < to ? start + 99n : to
-      const logs = parseEventLogs({ abi, logs: await pub.getLogs({ address: contract, fromBlock: start, toBlock: end }) })
-      for (const { eventName, args, transactionHash } of logs) {
-        if (!current || args.id !== current.id) continue
-        if (eventName === 'Committed') current.commits.set(args.player, args.hash)
-        if (eventName === 'Sold') current.saleTx = transactionHash
-        if (eventName === 'Revealed') current.reveals.set(args.player, args)
-        if (eventName === 'PrizePaid') current.prizes.set(args.player, args)
+    let start = from
+    while (start <= to) {
+      const end = start + logChunk - 1n < to ? start + logChunk - 1n : to
+      try {
+        const logs = parseEventLogs({ abi, logs: await pub.getLogs({ address: contract, fromBlock: start, toBlock: end }) })
+        for (const { eventName, args, transactionHash } of logs) {
+          if (!current || args.id !== current.id) continue
+          if (eventName === 'Committed') current.commits.set(args.player, args.hash)
+          if (eventName === 'Sold') current.saleTx = transactionHash
+          if (eventName === 'Revealed') current.reveals.set(args.player, args)
+          if (eventName === 'PrizePaid') current.prizes.set(args.player, args)
+        }
+        start = end + 1n
+      } catch (e) {
+        const rangeLimited = /range|limit|too many|block.*exceed|invalid block/i.test(`${e.message} ${e.details ?? ''}`)
+        if (rangeLimited && logChunk > MONAD_TESTNET.minLogChunkBlocks) {
+          const next = logChunk / 2n
+          logChunk = next < MONAD_TESTNET.minLogChunkBlocks ? MONAD_TESTNET.minLogChunkBlocks : next
+          continue
+        }
+        throw e
       }
     }
   }
@@ -659,8 +674,14 @@ export async function createSalon({ artifact: { abi, bytecode }, chain, transpor
     const json = (data, status = 200) => ({ status, type: 'application/json; charset=utf-8', body: JSON.stringify(data) })
     const route = `${method} ${url.pathname}`
     switch (route) {
+      case 'GET /api/health':
+        return json({ ok: true, contract, chainId, chainName: chain.name, local, demo, block: state.block, blockMs: state.blockMs, players: players.size, phase: state.round?.phase ?? 'bos' })
       case 'GET /api/config':
-        return json({ contract, chainId, chainName: chain.name, local, demo, explorer, unit: String(UNIT), gas: Object.fromEntries(Object.entries(GAS).map(([k, v]) => [k, String(v)])), joinUrl })
+        return json({
+          contract, chainId, chainName: chain.name, local, demo, explorer, faucet,
+          feeBps: GAME_ECONOMICS.feeBps, deliveryBlocks: MONAD_TESTNET.deliveryBlocks,
+          unit: String(UNIT), gas: Object.fromEntries(Object.entries(GAS).map(([k, v]) => [k, String(v)])), joinUrl,
+        })
       case 'GET /api/qr':
         return { status: 200, type: 'image/svg+xml', body: await QRCode.toString(joinUrl, { type: 'svg', margin: 1, color: { dark: '#0f2370', light: '#ffffff' } }) }
       case 'GET /api/photo': {

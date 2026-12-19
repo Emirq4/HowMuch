@@ -1,5 +1,5 @@
 // Telefondaki "Sat" ve "Aldıklarım" ekranları. İşlemleri phone.js yapar, burada yalnızca görünüm var.
-import { api, cleanText, el, lira, shrink, UNIT } from './common.js'
+import { api, cleanText, el, lira, mon, setImageSrc, shrink, UNIT } from './common.js'
 
 const note = (text, cls = 'note') => el('p', cls, text)
 const tl = (n) => `${Number(n).toLocaleString('tr-TR')} ₺`
@@ -14,7 +14,7 @@ export function accountStrip({ balance, listings, bought }) {
   const locked = sum([...sales, ...bought].filter((s) => s.state === 'teslim' || s.state === 'sorun'))
   const paid = sum(sales.filter((s) => s.state === 'odendi'))
   const add = (name, value) => { const d = el('div'); d.append(el('dt', '', name), el('dd', '', value)); dl.append(d) }
-  add('Cüzdanın', balance == null ? '…' : lira(balance))
+  add('Cüzdanın', balance == null ? '…' : `${lira(balance)} (${mon(balance)})`)
   if (locked) add('Kilitte', lira(locked))
   if (paid) add('Satıştan gelen', net(paid))
   return dl
@@ -102,7 +102,7 @@ function card({ photo, title, price, children }) {
   const head = el('div', 'card-head')
   if (photo) {
     const img = el('img')
-    img.src = `/api/photo?v=${photo}`
+    setImageSrc(img, `/api/photo?v=${photo}`)
     img.alt = ''
     head.append(img)
   }
@@ -219,7 +219,8 @@ export function sellForm(draft, { submit, cancel, fail }) {
   const showPhoto = () => {
     const src = draft.image ?? (draft.photo && `/api/photo?v=${draft.photo}`)
     img.hidden = !src
-    if (src) img.src = src
+    if (draft.image) img.src = draft.image
+    else if (draft.photo) setImageSrc(img, `/api/photo?v=${draft.photo}`)
     dropText.textContent = src ? 'Değiştir' : 'Fotoğraf çek veya seç'
   }
   file.onchange = async () => {

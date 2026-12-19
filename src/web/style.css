@@ -66,7 +66,8 @@ button:disabled { opacity: .5; cursor: default; }
 .phone header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .8rem 1.25rem; background: var(--delft); color: var(--porcelain); }
 .phone header span { font-size: .95rem; text-align: right; }
 .phone main { flex: 1; width: 100%; max-width: 30rem; margin: 0 auto; padding: 1.25rem; display: flex; flex-direction: column; justify-content: center; gap: .9rem; }
-.phone footer { padding: .7rem 1.25rem; font-size: .85rem; color: #44548f; }
+.phone footer { padding: .7rem 1.25rem; font-size: .85rem; color: #44548f; overflow-wrap: anywhere; }
+.meta-link { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .phone .tile { width: 8.5rem; outline: 1px solid var(--pale); }
 .eyebrow { font-weight: 650; overflow-wrap: anywhere; }
 .row { display: flex; justify-content: space-between; align-items: baseline; }
@@ -127,7 +128,7 @@ input[type=range]::-moz-range-thumb { width: 28px; height: 28px; border: 4px sol
 .steps-line .now { border-color: var(--tulip); color: var(--ink); font-weight: 700; }
 .account { display: flex; flex-wrap: wrap; gap: .4rem 1.6rem; }
 .phone .account dt { color: #44548f; font-size: .9rem; }
-.account dd { font-size: 1.7rem; font-weight: 800; line-height: 1.05; }
+.account dd { font-size: 1.45rem; font-weight: 800; line-height: 1.1; }
 .meet { display: grid; gap: .6rem; padding: .9rem; background: var(--glaze); border-radius: 6px; }
 .code { display: flex; align-items: baseline; justify-content: space-between; font-weight: 650; }
 .code b { font: 900 2.6rem/1 var(--display); letter-spacing: .06em; }

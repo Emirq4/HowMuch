@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Monad Testnet üzerinde gizli tahmin, Hollanda usulü açık artırma ve akıllı kontrat emanetli teslimat protokolü.">
+<title>Kaç Para? | Canlı Demo & Monad Mimarisi</title>
+<link rel="icon" href="/assets/lale.svg">
+<link rel="stylesheet" href="/assets/demo-style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <img src="/assets/lale.svg" alt="" width="34" height="34">
+    <div>
+      <b>Kaç Para?</b>
+      <span>Monad Testnet · Chain ID 10143</span>
+    </div>
+  </div>
+  <nav aria-label="Bölümler">
+    <a href="#demo">Canlı Demo</a>
+    <a href="#akis">Nasıl Çalışır</a>
+    <a href="#mimari">Monad Mimarisi</a>
+    <a href="#komutlar">Çalıştırma</a>
+    <a class="ext" href="https://github.com/Emirq4/HowMuch" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">Canlı Fiyat Keşfi Protokolü</p>
+      <h1>Salon tahmin eder, açık artırma ölçer, blokzincir kanıtlar.</h1>
+      <p class="lead">
+        Koleksiyon ürünleri için anlık fiyat yoktur. Oyuncular tahmini gizlice mühürler, ürün fiyatı her Monad blokunda düşen Hollanda usulü mezatta satılır ve para teslim onaylanana kadar akıllı kontratta kilitli kalır.
+      </p>
+    </div>
+    <div class="status-card" id="statusCard" aria-live="polite">
+      <p class="status-title"><span class="dot" id="statusDot"></span><span id="statusText">Tarayıcı içi EVM başlatılıyor…</span></p>
+      <dl class="status-meta">
+        <div><dt>Kontrat</dt><dd id="statusContract">—</dd></div>
+        <div><dt>Blok</dt><dd id="statusBlock">—</dd></div>
+        <div><dt>Tur Aşaması</dt><dd id="statusPhase">—</dd></div>
+        <div><dt>Oyuncu</dt><dd id="statusPlayers">—</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section id="demo" class="section">
+    <div class="section-head">
+      <div>
+        <h2>Canlı Demo (Tarayıcı İçi Gerçek EVM)</h2>
+        <p class="muted">Aşağıdaki iki ekran aynı <code>KacPara.sol</code> kontratı ve aynı motorla çalışan Web Worker EVM'e bağlıdır. Sunucu veya cüzdan kurulumu gerekmez.</p>
+      </div>
+      <div class="view-switch" role="group" aria-label="Görünüm seçimi">
+        <button type="button" data-view="split" aria-pressed="true">Yan Yana</button>
+        <button type="button" data-view="screen" aria-pressed="false">Salon Ekranı</button>
+        <button type="button" data-view="phone" aria-pressed="false">Telefon</button>
+      </div>
+    </div>
+
+    <ol class="quick-steps">
+      <li><b>1. Telefondan gir:</b> Sağdaki ekranda bir ad yazıp <em>Salona gir</em> düğmesine bas.</li>
+      <li><b>2. Salon ekranından başlat:</b> Solda <em>Sıradakini başlat</em>'a tıkla (istersen <em>Yönet</em>'ten 8 bot ekle).</li>
+      <li><b>3. Oyna ve teslim al:</b> Tahminini mühürle, fiyat düşerken <em>AL</em>'a bas, sonra <em>Aldıklarım</em> sekmesinden teslim onayla.</li>
+    </ol>
+
+    <div id="stage" class="stage" data-view="split">
+      <figure class="frame-box frame-screen">
+        <figcaption><b>Salon Ekranı &amp; Yönetim</b><span>ekran.html · projeksiyon görünümü</span></figcaption>
+        <iframe id="screenFrame" title="Salon ekranı ve yönetim paneli" src="about:blank"></iframe>
+      </figure>
+      <figure class="frame-box frame-phone">
+        <figcaption><b>Oyuncu Telefonu</b><span>telefon.html · Oyna / Sat / Aldıklarım</span></figcaption>
+        <iframe id="phoneFrame" title="Oyuncu telefonu ekranı" src="about:blank"></iframe>
+      </figure>
+    </div>
+    <p class="error-banner" id="demoError" role="alert" hidden></p>
+  </section>
+
+  <section id="akis" class="section">
+    <h2>4 Adımda Protokol Akışı</h2>
+    <div class="grid-4">
+      <article class="info-card">
+        <span class="step-num">01</span>
+        <h3>Gizli Tahmin (Commit)</h3>
+        <p>Oyuncular <code>keccak256(abi.encode(id, oyuncu, tahmin, tuz))</code> özetini bilet imzasıyla zincire mühürler. Satıştan önce kimse tahmini göremez.</p>
+      </article>
+      <article class="info-card">
+        <span class="step-num">02</span>
+        <h3>Hollanda Usulü Satış</h3>
+        <p>Fiyat yüksekten başlar ve her blokta doğrusal olarak düşer. Yeterli tutarı gönderen ilk <code>buy(id)</code> çağrısı ürünü kapar; fazlalık anında iade edilir.</p>
+      </article>
+      <article class="info-card">
+        <span class="step-num">03</span>
+        <h3>Mühür Açılışı &amp; Ödül</h3>
+        <p>Alıcı dışındaki oyuncular tahminini açar. Gerçek satış fiyatına en yakın üç kişi ödülü <strong>%50 / %30 / %20</strong> paylaşır; eşitlikte erken mühürleyen kazanır.</p>
+      </article>
+      <article class="info-card">
+        <span class="step-num">04</span>
+        <h3>Emanetli Teslim (Escrow)</h3>
+        <p>Satış tutarı kontratta kilitlenir. Alıcı onaylayınca veya süre dolunca <strong>%97,5</strong> satıcıya geçer, <strong>%2,5</strong> salon payı ayrılır. İade satışları piyasa fiyatına girmez.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="mimari" class="section">
+    <h2>Monad Testnet Mimarisi ve Gereksinimleri</h2>
+    <div class="grid-3">
+      <article class="spec-card">
+        <h3>Ağ Parametreleri</h3>
+        <ul>
+          <li><span>Chain ID</span><b>10143 (Testnet)</b></li>
+          <li><span>Ana Ağ Kilidi</span><b>143 engellenir</b></li>
+          <li><span>Para Birimi</span><b>MON (1 ₺ = 0,00001 MON)</b></li>
+          <li><span>Blok Süresi</span><b>~300–400 ms</b></li>
+          <li><span>Teslim Süresi</span><b>6.000 blok (~30 dk)</b></li>
+        </ul>
+      </article>
+      <article class="spec-card">
+        <h3>Protokol Uyumluluğu</h3>
+        <ul>
+          <li><strong>Gas-limit ücretlendirme:</strong> Monad <code>gasUsed</code> yerine <code>gasLimit</code> kestiği için sıkı sınırlar (<code>200k–400k</code>).</li>
+          <li><strong>Reserve balance:</strong> 10 MON altı cüzdanın ardışık değer transferleri arasında <code>5 blok</code> bekleme.</li>
+          <li><strong>Çoklu RPC yedekleme:</strong> Ankr, dRPC, Monad ve MonadInfra uç noktaları öncelikli hız sınırlı kuyrukla (<code>18 RPS</code>).</li>
+          <li><strong>Log aralığı koruması:</strong> <code>eth_getLogs</code> sorguları uyarlanabilir parçalama (<code>100 → 10 blok</code>).</li>
+        </ul>
+      </article>
+      <article class="spec-card">
+        <h3>Zincir Üstü Veri Kaynakları</h3>
+        <ul>
+          <li><code>crowdPrice(id)</code> — Geçmiş başarıya göre ağırlıklandırılmış (<code>10–100</code>) salon ortak tahmini.</li>
+          <li><code>marketPrice(item)</code> — Teslim edilen son <code>9</code> satışın farklı alıcı bazlı ortanca (median) fiyatı.</li>
+          <li><code>live()</code> — Ekranın tüm canlı durumunu tek <code>eth_call</code> sorgusunda döndüren görünüm.</li>
+          <li><strong>Tek kaynak config:</strong> Tüm ağ ve gaz sabitleri <code>src/config/monad.mjs</code> içindedir.</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <section id="komutlar" class="section">
+    <h2>Hızlı Başlangıç Komutları</h2>
+    <div class="cmd-grid">
+      <div><code>npm install</code><span>Bağımlılıkları kur</span></div>
+      <div><code>npm run demo</code><span>Yerel ağda dene (para gerekmez)</span></div>
+      <div><code>npm run salon</code><span>Aynı Wi-Fi'daki telefonlarla oyna</span></div>
+      <div><code>npm run cuzdan</code><span>Testnet cüzdanı aç ve .env oluştur</span></div>
+      <div><code>npm run kontrol</code><span>Monad Testnet ön kontrolü (ücretsiz)</span></div>
+      <div><code>npm run testnet</code><span>Monad Testnet üzerinde canlı başlat</span></div>
+      <div><code>npm test</code><span>Kontrat, salon ve tarayıcı testleri</span></div>
+      <div><code>npm run yuk -- 100</code><span>100 sanal oyuncuyla yük testi</span></div>
+    </div>
+    <p class="muted footnote">Denetlenmemiş hackathon prototipidir; ana ağda (<code>chainId: 143</code>) bilerek çalışmaz. Test MON için: <a href="https://faucet.monad.xyz" target="_blank" rel="noopener">faucet.monad.xyz</a> · Explorer: <a href="https://testnet.monadscan.com" target="_blank" rel="noopener">testnet.monadscan.com</a></p>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <span>Kaç Para? · Monad Testnet (10143)</span>
+  <a href="https://github.com/Emirq4/HowMuch" target="_blank" rel="noopener">Kaynak Kod (GitHub)</a>
+</footer>
+
+<script type="module" src="/assets/demo.js"></script>
+</body>
+</html>

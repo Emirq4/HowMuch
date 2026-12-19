@@ -1,4 +1,5 @@
-import { $, api, el, lira, mon, post, shrink } from '/common.js'
+import { $, api, el, lira, mon, post, setImageSrc, shrink } from './common.js'
+import { drawer } from './motion.js'
 
 const SALES = { teslim: 'teslim bekliyor', sorun: 'sorun var', odendi: 'ödendi', iade: 'iade edildi' }
 let pin = ''
@@ -74,7 +75,7 @@ function lists() {
     const row = el('article', 'lot')
     if (x.photo) {
       const img = el('img')
-      img.src = `/api/photo?v=${x.photo}`
+      setImageSrc(img, `/api/photo?v=${x.photo}`)
       img.alt = ''
       row.append(img)
     }
@@ -130,7 +131,7 @@ export function manage(s) {
 let salesKey = ''
 
 function panel(show) {
-  $('manage').hidden = !show
+  drawer($('manage'), show)
   $('toggle').setAttribute('aria-expanded', show)
   if (show) ($('panel').hidden ? $('pin') : $('close')).focus()
   else $('toggle').focus()

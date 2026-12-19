@@ -5,6 +5,16 @@ const number = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 })
 const decimal = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 3 })
 export const lira = (wei) => `${number.format(Number(BigInt(wei)) / 1e13)} ₺`
 export const mon = (wei) => `${decimal.format(Number(BigInt(wei)) / 1e18)} MON`
+export const shortAddress = (a) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : '')
+
+/** Statik demo sayfasında (iframe) worker köprüsünü bulur; normal sunucuda null döner. */
+function getBridge() {
+  try {
+    return window.__SALON_BRIDGE__ ?? (window.parent !== window ? window.parent.__SALON_BRIDGE__ : null) ?? null
+  } catch {
+    return null
+  }
+}
 
 export function el(tag, className, text) {
   const node = document.createElement(tag)
@@ -13,7 +23,15 @@ export function el(tag, className, text) {
   return node
 }
 
-export async function api(path, options) {
+export async function api(path, options = {}) {
+  const bridge = getBridge()
+  if (bridge && path.startsWith('/api/')) {
+    const body = typeof options.body === 'string' && options.body ? JSON.parse(options.body) : undefined
+    const res = await bridge.request(options.method ?? 'GET', path, body, options.headers ?? {})
+    const data = JSON.parse(res.body)
+    if (res.status < 200 || res.status >= 300) throw new Error(data.error ?? 'Bir şeyler ters gitti.')
+    return data
+  }
   let res
   try { res = await fetch(path, options) } catch { throw new Error('Sunucuya ulaşılamıyor. Wi-Fi bağlantını kontrol et.') }
   const data = await res.json()
@@ -23,11 +41,40 @@ export async function api(path, options) {
 export const post = (path, data, headers = {}) =>
   api(path, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(data) })
 
+/** Köprü varsa /api/qr ve /api/photo gibi görselleri worker'dan data URI olarak çözer. */
+export async function resolveAsset(path) {
+  const bridge = getBridge()
+  if (!bridge || !path?.startsWith('/api/')) return path
+  const res = await bridge.raw(path)
+  if (!res || res.status < 200 || res.status >= 300) return ''
+  if (res.base64) return `data:${res.type};base64,${res.body}`
+  return `data:${res.type};charset=utf-8,${encodeURIComponent(res.body)}`
+}
+
+/** Görsel etiketine (img) yolu güvenli biçimde yükler. */
+export function setImageSrc(img, path) {
+  if (!img || !path) return
+  if (!getBridge() || !path.startsWith('/api/')) {
+    img.src = path
+    return
+  }
+  img.dataset.asset = path
+  resolveAsset(path).then((src) => {
+    if (src && img.dataset.asset === path) img.src = src
+  }).catch(() => {})
+}
+
 /** Canlı durumu dinler. Bağlantı koparsa tarayıcı kendisi yeniden bağlanır. */
 export function listen(onState, onConnection = () => {}) {
+  const bridge = getBridge()
+  if (bridge) {
+    onConnection(true)
+    return bridge.subscribe((state) => { onConnection(true); onState(state) })
+  }
   const source = new EventSource('/api/events')
   source.onmessage = (e) => { onConnection(true); onState(JSON.parse(e.data)) }
   source.onerror = () => onConnection(false)
+  return () => source.close()
 }
 
 let audio

@@ -1,7 +1,9 @@
 // Zincir bağlantısı: hız sınırına uyar, bir adres yanıt vermezse yedeğe geçer.
 import { fallback, http } from 'viem'
+import { MONAD_TESTNET, parseRpcUrls } from '../config/monad.mjs'
 
-export const TESTNET_RPCS = ['https://rpc.ankr.com/monad_testnet', 'https://testnet-rpc.monad.xyz', 'https://rpc-testnet.monadinfra.com']
+export const TESTNET_RPCS = MONAD_TESTNET.rpcs
+export { parseRpcUrls }
 
 /** Saniyede en çok rps istek gönderir; ekranı besleyen okumalar sıranın önüne geçer. */
 export function limitedFetch(rps) {

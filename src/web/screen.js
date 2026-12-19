@@ -1,5 +1,6 @@
-import { $, api, beep, el, lira, listen, mon, muteSound, petals, secondsLeft, soundOn, tulip, unlockSound } from '/common.js'
-import { manage } from '/operator.js'
+import { $, api, beep, el, lira, listen, mon, muteSound, petals, resolveAsset, secondsLeft, setImageSrc, shortAddress, soundOn, tulip, unlockSound } from './common.js'
+import { pressable } from './motion.js'
+import { manage } from './operator.js'
 
 // ------------------------------------------------------------- mezat saati
 // Başlangıç fiyatı tepede; ibre saat yönünde döndükçe fiyat taban fiyata iner.
@@ -112,9 +113,16 @@ function react(r, left) {
 }
 
 // ------------------------------------------------------------- ekran
+pressable()
 const config = await api('/api/config')
 $('url').textContent = config.joinUrl.replace(/^https?:\/\//, '')
-$('chain').textContent = `${config.chainName} · yalnızca test parası`
+$('chain').textContent = `${config.chainName} (ID ${config.chainId}) · yalnızca test parası`
+resolveAsset('/api/qr').then((src) => { if (src) $('qr').src = src }).catch(() => {})
+const contractLink = $('contractLink')
+contractLink.hidden = false
+contractLink.textContent = `Kontrat ${shortAddress(config.contract)}`
+if (config.explorer) contractLink.href = `${config.explorer}/address/${config.contract}`
+else contractLink.removeAttribute('href')
 
 const text = (id, value) => { if ($(id).textContent !== value) $(id).textContent = value }
 function show(label, value, sub) {
@@ -138,9 +146,10 @@ function render(s) {
   const sold = ['acilis', 'acilis_bitti', 'bitti'].includes(p)
   const unsold = p === 'satilmadi' || p === 'sure_doldu'
   const idle = p === 'bos' || unsold
+  text('chain', `${config.chainName} (ID ${config.chainId}) · ~${s.blockMs} ms/blok · test parası`)
   const image = r && !unsold ? r.image : null
   $('photo').hidden = !image
-  if (image && image !== photo) { photo = image; $('photo').src = `/api/photo?v=${image}` }
+  if (image && image !== photo) { photo = image; setImageSrc($('photo'), `/api/photo?v=${image}`) }
   $('lot').hidden = !r
   $('invite').hidden = !(idle || p === 'tahmin')
   $('result').hidden = !sold

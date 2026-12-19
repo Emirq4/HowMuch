@@ -8,10 +8,11 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createPublicClient, defineChain, http as httpTransport, keccak256, parseEther, toHex } from 'viem'
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts'
+import { MONAD_TESTNET, parseRpcUrls } from '../config/monad.mjs'
 import { createSalon } from '../salon/engine.mjs'
 import { UserError } from '../salon/market.mjs'
 import { rpc, startLocalChain } from './localchain.mjs'
-import { remoteTransport, TESTNET_RPCS } from './rpc.mjs'
+import { remoteTransport } from './rpc.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const LOCAL = process.argv.includes('--local')
@@ -30,15 +31,15 @@ if (!/^0x[0-9a-fA-F]{64}$/.test(hostKey)) {
 }
 const hostAddress = privateKeyToAccount(hostKey).address
 const localUrl = LOCAL ? (await startLocalChain(Number(process.env.CHAIN_PORT ?? 8546))).url : null
-const rpcUrls = LOCAL ? [localUrl] : process.env.RPC_URL ? process.env.RPC_URL.split(',').map((s) => s.trim()) : TESTNET_RPCS
-const transport = LOCAL ? httpTransport(localUrl) : remoteTransport(rpcUrls, Number(process.env.RPC_RPS ?? 18))
+const rpcUrls = LOCAL ? [localUrl] : parseRpcUrls(process.env.RPC_URL)
+const transport = LOCAL ? httpTransport(localUrl) : remoteTransport(rpcUrls, Number(process.env.RPC_RPS ?? MONAD_TESTNET.defaultRpcRps))
 const probe = createPublicClient({ transport })
 const chainId = await probe.getChainId()
-if (!LOCAL && chainId === 143) throw new Error('Bu prototip denetlenmedi; Monad ana ağında çalışmaz.')
+if (!LOCAL && chainId === MONAD_TESTNET.mainnetChainId) throw new Error('Bu prototip denetlenmedi; Monad ana ağında çalışmaz.')
 const chain = defineChain({
   id: chainId,
-  name: LOCAL ? 'Yerel deneme ağı' : 'Monad Testnet',
-  nativeCurrency: { name: 'MON', symbol: 'MON', decimals: 18 },
+  name: LOCAL ? 'Yerel deneme ağı' : MONAD_TESTNET.name,
+  nativeCurrency: MONAD_TESTNET.currency,
   rpcUrls: { default: { http: rpcUrls } },
 })
 if (LOCAL) await rpc(localUrl, 'hardhat_setBalance', [hostAddress, toHex(parseEther('100000'))])
@@ -79,12 +80,23 @@ const joinUrl = `${publicUrl}/?k=${ROOM}`
 
 const salon = await createSalon({
   artifact, chain, transport, hostKey, local: LOCAL, deployed: await savedContract(), onReady, store,
-  pin: PIN, room: ROOM, joinUrl, explorer: chainId === 10143 ? 'https://testnet.monadscan.com' : null,
+  pin: PIN, room: ROOM, joinUrl,
+  explorer: chainId === MONAD_TESTNET.chainId ? MONAD_TESTNET.explorer : null,
+  faucet: chainId === MONAD_TESTNET.chainId ? MONAD_TESTNET.faucet : null,
 })
 
 // ---------------------------------------------------------------- http
 
-const PAGES = { '/': 'telefon.html', '/ekran': 'ekran.html', '/yonet': 'ekran.html' }
+const PAGES = {
+  '/': 'telefon.html',
+  '/telefon': 'telefon.html',
+  '/telefon.html': 'telefon.html',
+  '/ekran': 'ekran.html',
+  '/ekran.html': 'ekran.html',
+  '/yonet': 'ekran.html',
+  '/demo': 'index.html',
+  '/index.html': 'index.html',
+}
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' }
 // Yalnızca açılışta listelenen dosyalar sunulur; adresle başka dosyaya ulaşılamaz.
 const files = new Map(Object.entries(PAGES))
@@ -119,10 +131,11 @@ http.createServer(async (req, res) => {
   res.end(out.base64 ? Buffer.from(out.body, 'base64') : out.body)
 }).listen(PORT, LAN ? '0.0.0.0' : '127.0.0.1', () => {
   console.log(`
-Kaç Para? hazır  (${chain.name})
+Kaç Para? hazır  (${chain.name}, Chain ID ${chainId})
   Kontrat      ${salon.contract}
   Salon ekranı http://localhost:${PORT}/ekran#${PIN}
   Telefonlar   ${joinUrl}
+  Demo portal  http://localhost:${PORT}/demo
 `)
 })
 salon.run()

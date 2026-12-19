@@ -3,16 +3,19 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Gizli tahmin + Hollanda usulÃ¼ aÃ§Ä±k artÄ±rma, Monad Ã¼zerinde",
+  "description": "Gizli tahmin + Hollanda usulü açık artırma, Monad Testnet üzerinde",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node scripts/build.mjs && node --test test/kacpara.test.mjs test/salon.test.mjs",
+    "test": "node scripts/build.mjs && node --test test/kontrat.test.mjs test/salon.test.mjs test/tarayici.test.mjs",
+    "test:contract": "node scripts/build.mjs && node --test test/kontrat.test.mjs",
+    "test:salon": "node scripts/build.mjs && node --test test/salon.test.mjs",
+    "test:browser": "node scripts/build.mjs && node --test test/tarayici.test.mjs",
     "yuk": "node scripts/build.mjs && node scripts/yuk.mjs",
     "cuzdan": "node scripts/cuzdan.mjs",
     "kontrol": "node scripts/build.mjs && node --env-file-if-exists=.env scripts/kontrol.mjs",
-    "demo": "node scripts/build.mjs && node server/index.mjs --local",
-    "salon": "node scripts/build.mjs && node server/index.mjs --local --lan",
-    "testnet": "node scripts/build.mjs && node --env-file-if-exists=.env server/index.mjs --lan"
+    "demo": "node scripts/build.mjs && node src/server/main.mjs --local",
+    "salon": "node scripts/build.mjs && node src/server/main.mjs --local --lan",
+    "testnet": "node scripts/build.mjs && node --env-file-if-exists=.env src/server/main.mjs --lan"
   },
   "dependencies": {
     "@ethereumjs/block": "10.2.0",
