@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "kac-para",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "demo"],
+      "port": 8787
+    },
+    {
+      "name": "kac-para-salon",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "salon"],
+      "port": 8787
+    }
+  ]
+}

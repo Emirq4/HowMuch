@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17318f">
+<title>Kaç Para?</title>
+<link rel="icon" href="/assets/lale.svg">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body class="phone">
+<header><b>Kaç Para?</b><span id="who"></span></header>
+<p id="offline" class="alert" role="status" hidden>Bağlantı koptu, yeniden bağlanılıyor…</p>
+<p id="error" class="alert" role="alert" hidden></p>
+<main id="main"></main>
+<footer id="chain"></footer>
+<button id="notice" type="button" role="status" hidden></button>
+<nav id="tabs" hidden>
+  <button type="button" data-tab="play"><b>Oyna</b><span id="playNow"></span></button>
+  <button type="button" data-tab="sell"><b>Sat</b><span id="sellNow"></span></button>
+  <button type="button" data-tab="buys"><b>Aldıklarım</b><span id="buysNow"></span></button>
+</nav>
+<script type="module" src="/assets/phone.js"></script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+{
+  "name": "kac-para",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Gizli tahmin + Hollanda usulÃ¼ aÃ§Ä±k artÄ±rma, Monad Ã¼zerinde",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/build.mjs && node --test test/kacpara.test.mjs test/salon.test.mjs",
+    "yuk": "node scripts/build.mjs && node scripts/yuk.mjs",
+    "cuzdan": "node scripts/cuzdan.mjs",
+    "kontrol": "node scripts/build.mjs && node --env-file-if-exists=.env scripts/kontrol.mjs",
+    "demo": "node scripts/build.mjs && node server/index.mjs --local",
+    "salon": "node scripts/build.mjs && node server/index.mjs --local --lan",
+    "testnet": "node scripts/build.mjs && node --env-file-if-exists=.env server/index.mjs --lan"
+  },
+  "dependencies": {
+    "@ethereumjs/block": "10.2.0",
+    "@ethereumjs/common": "10.2.0",
+    "@ethereumjs/statemanager": "10.2.0",
+    "@ethereumjs/tx": "10.2.0",
+    "@ethereumjs/util": "10.2.0",
+    "@ethereumjs/vm": "10.2.0",
+    "@fontsource-variable/sofia-sans": "5.3.1",
+    "@fontsource-variable/sofia-sans-extra-condensed": "5.3.1",
+    "gsap": "3.15.1",
+    "qrcode": "1.5.4",
+    "viem": "2.58.14"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "hardhat": "3.25.0",
+    "solc": "0.8.30"
+  }
+}
